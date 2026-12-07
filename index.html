@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>착륙 규칙 설계도</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 꼬마 엔지니어의 미션 기록지, 친근하지만 진짜 관제 문서처럼 단정하게
+   IDEA: 로켓 설계 청사진(blueprint) 위에 6개의 미션 칸
+   PICTURE: 상단 궤도선. 미션을 채울수록 로켓이 착륙장으로 내려온다
+   COLOUR/TYPE: 청사진 남색 바탕, 하늘색 선, 역추진 불꽃 주황 강조 / Do Hyeon 제목 + Noto Sans KR 본문
+   LAYOUT: 한 열 기록지, 600px 아래에서 표는 카드로 쌓임 */
+:root{color-scheme:dark;--bg:#0c1a3b;--grid:#16295a;--card:#11244f;--line:#2c4b8f;--ink:#eef3ff;--mute:#9fb3e0;--sky:#5cc8ff;--fire:#ff7a33;--ok:#4fd69c;--bad:#ff6b7a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
+h1,h2,.do{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400;letter-spacing:.01em}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,14px)}
+input,textarea,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#0a1632;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical;min-height:84px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--sky);outline-offset:1px;border-color:var(--sky)}
+::placeholder{color:#6f84b8}
+button{font:inherit;min-height:44px;border-radius:10px;cursor:pointer;border:1.5px solid var(--line);background:#16306a;color:var(--ink);padding:8px 14px}
+button.go{background:var(--fire);border-color:var(--fire);color:#1b0b02;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:28px 0 10px}
+.tag{display:inline-block;font-size:13px;color:var(--sky);border:1px solid var(--line);border-radius:99px;padding:2px 10px;margin-bottom:8px}
+h1{font-size:clamp(34px,6vw,50px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 18px}
+.track{position:relative;background:#0a1632;border:1.5px solid var(--line);border-radius:18px;padding:14px 14px 10px}
+.track svg{display:block;width:100%;height:120px}
+.nodes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:2px}
+.nodes a{color:var(--mute);text-decoration:none;font-size:13px;text-align:center;line-height:1.3;padding:4px 0;border-radius:8px}
+.nodes a.done{color:var(--ok)}
+.nodes a b{display:block;font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:17px;color:var(--ink)}
+#rk{transition:transform .6s cubic-bezier(.3,1.3,.5,1)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px}
+.bar .sp{flex:1}
+#saved{font-size:13px;color:var(--mute)}
+.note{font-size:13px;color:#ffd2b8;background:#3a1f19;border-radius:8px;padding:6px 10px;margin:8px 0 0}
+</style>
+<header class="wrap">
+  <span class="tag">재사용 로켓 착륙 챌린지 · 3차시</span>
+  <h1>착륙 규칙 설계도</h1>
+  <p class="sub">AI에게 맡기기 전에, 엔지니어인 내가 먼저 설계해요. 미션을 하나씩 채우면 로켓이 착륙장으로 내려와요.</p>
+  <div class="track" aria-label="미션 진행도">
+    <svg id="trk" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#ff7a33" stop-opacity="0"/></linearGradient></defs>
+      <path d="M20 22 C 160 22, 260 40, 330 62 S 520 98, 560 100" fill="none" stroke="#2c4b8f" stroke-width="3" stroke-dasharray="6 7"/>
+      <rect x="528" y="104" width="64" height="7" rx="3" fill="#5cc8ff"/><rect x="540" y="111" width="40" height="5" fill="#2c4b8f"/>
+      <g id="rk"><g transform="translate(-12,-30)">
+        <path d="M12 0 C 20 8 22 18 22 30 L 2 30 C 2 18 4 8 12 0Z" fill="#eef3ff"/><circle cx="12" cy="14" r="4" fill="#5cc8ff"/>
+        <path d="M2 22 L-4 32 L2 30Z M22 22 L28 32 L22 30Z" fill="#ff7a33"/><path d="M5 30 L19 30 L12 46Z" fill="url(#fl)"/></g></g>
+    </svg>
+    <nav class="nodes" id="nodes"></nav>
+  </div>
+  <div class="bar">
+    <button id="teach" aria-pressed="false">교사용 보기: 이론 근거</button>
+    <span class="sp"></span><span id="saved">자동 저장 중</span>
+  </div>
+  <p class="note" id="sample" hidden>지금 보이는 내용은 예시 기록이에요. 아래 ‘처음부터 다시’를 누르면 빈 활동지가 돼요.</p>
+</header>
+
+<style>
+main{padding-bottom:40px}
+.ms{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,26px);margin:18px 0;scroll-margin-top:16px}
+.ms h2{font-size:clamp(24px,3.6vw,30px);line-height:1.1;margin:0 0 4px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ms h2 .n{color:var(--fire);font-size:.8em}
+.ms .q{color:var(--mute);margin:0 0 14px}
+.th{display:none;font-size:13px;color:#0c1a3b;background:var(--sky);border-radius:6px;padding:3px 9px;margin:0 0 12px;width:fit-content}
+body.teach .th{display:block}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:14px;color:var(--mute);margin:0 0 4px}
+.row{display:flex;gap:8px}
+.row input{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:#1d3a7a;border:1.5px solid var(--sky);border-radius:99px;padding:2px 4px 2px 12px;font-weight:500}
+.chip button{min-height:32px;min-width:32px;padding:0;border:0;background:none;color:var(--mute);font-size:18px}
+.hint{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
+.hint button{min-height:36px;padding:4px 12px;font-size:14px;border-style:dashed;background:none}
+.cnt{font-family:"Do Hyeon",sans-serif;font-size:20px;color:var(--fire)}
+.lv{border:1.5px dashed var(--line);border-radius:14px;padding:14px;margin:0 0 12px;display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;align-items:start}
+.lv .no{font-family:"Do Hyeon",sans-serif;font-size:22px;line-height:1.1;color:var(--sky);text-align:center;padding-top:6px}
+.lv .no small{display:block;font-size:13px;color:var(--mute);font-family:"Noto Sans KR",sans-serif}
+.lv .del{margin-top:8px;min-height:36px;font-size:13px;padding:2px 8px;background:none}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+@media(max-width:600px){.g2{grid-template-columns:minmax(0,1fr)}.lv{grid-template-columns:minmax(0,1fr)}.lv .no{text-align:left;display:flex;gap:10px;align-items:center}.lv .del{margin:0 0 0 auto}}
+</style>
+<main class="wrap">
+
+<section class="ms" id="m0">
+  <h2><span class="n">미션 0</span>엔지니어 등록</h2>
+  <p class="q">나와 내 로켓을 소개해요.</p>
+  <div class="g2">
+    <div><label for="name">엔지니어 이름</label><input id="name" data-k="name" placeholder="예: 우주탐험가 하늘"></div>
+    <div><label for="rocket">내 로켓 이름</label><input id="rocket" data-k="rocket" placeholder="예: 토끼 로켓 1호"></div>
+  </div>
+  <div style="margin-top:12px"><label for="url">내 로켓 그림 주소 (있으면)</label><input id="url" data-k="url" placeholder="https://raw.githubusercontent.com/... .png"></div>
+</section>
+
+<section class="ms" id="m1">
+  <h2><span class="n">미션 1</span>착륙을 방해하는 것 찾기</h2>
+  <p class="q">진짜 로켓이 착륙할 때 무엇이 어렵게 만들까요? 생각나는 대로 많이 적어 보세요.</p>
+  <p class="th">유창성 · 디자인씽킹 ‘문제정의’ — 착륙 변수를 학생이 스스로 정의</p>
+  <form class="row" id="fadd"><input id="fin" placeholder="예: 바람이 불어요" aria-label="방해 요소"><button class="go">더하기</button></form>
+  <div class="chips" id="chips"></div>
+  <div class="hint">막히면 힌트: <span id="hints"></span></div>
+  <p style="margin:10px 0 0">찾은 방해 요소 <span class="cnt" id="fc">0</span>개</p>
+</section>
+
+<section class="ms" id="m2">
+  <h2><span class="n">미션 2</span>단계별 착륙 규칙 설계</h2>
+  <p class="q">1단계는 쉽게, 단계가 올라갈 때마다 방해 요소를 하나씩 더해요. 숫자로 정하면 AI가 정확히 만들어요.</p>
+  <p class="th">정교성 · 발명기법 ‘더하기’ · 9주차 ‘놀이 규칙 설계’와 같은 구조</p>
+  <datalist id="fl-list"></datalist>
+  <div id="levels"></div>
+  <button id="addlv">+ 단계 더하기</button>
+</section>
+
+<section class="ms" id="m3">
+  <h2><span class="n">미션 3</span>나만의 규칙</h2>
+  <p class="q">선생님 게임에는 없는, 나만 생각한 규칙이 있나요?</p>
+  <p class="th">독창성 · 모방에서 창조로 (Screen1 두 버튼: 선생님 프롬프트 게임 / 내가 만든 게임)</p>
+  <textarea data-k="mine" placeholder="예: 별을 먹으면 연료가 20L 채워져요"></textarea>
+</section>
+</main>
+
+<style>
+.out{white-space:pre-wrap;background:#0a1632;border:1.5px solid var(--line);border-radius:12px;padding:14px;font-size:15px;min-height:180px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.msg{font-size:14px;color:var(--ok)}
+.tests{display:grid;gap:12px}
+.t{border:1.5px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,1fr);gap:12px}
+.t .do{font-size:20px;color:var(--sky);line-height:1.2}
+.res{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.res button{min-height:36px;padding:2px 10px;font-size:14px;background:none}
+.res button[aria-pressed=true].r0{background:var(--ok);border-color:var(--ok);color:#06281a}
+.res button[aria-pressed=true].r1{background:var(--bad);border-color:var(--bad);color:#2a0409}
+.res button[aria-pressed=true].r2{background:#ffd166;border-color:#ffd166;color:#2a1f00}
+.dlg{background:#3a1f19;border:1.5px solid var(--fire);border-radius:12px;padding:12px 14px;margin-top:10px}
+footer{color:var(--mute);font-size:13px;padding:0 0 40px}
+@media(max-width:600px){.t{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="wrap">
+
+<section class="ms" id="m4">
+  <h2><span class="n">미션 4</span>AI에게 설계 요청하기</h2>
+  <p class="q">내 설계도가 자동으로 요청 문장이 돼요. 읽어 보고 고친 뒤, 복사해서 제미나이에 붙여 넣어요.</p>
+  <p class="th">H-AI 협력 — 학생이 먼저 설계하고 AI는 그 설계를 구현</p>
+  <textarea id="prompt" class="out" aria-label="AI 요청 문장"></textarea>
+  <div class="acts"><button class="go" id="cp">요청 문장 복사</button><button id="regen">설계도에서 다시 만들기</button><span class="msg" id="cpm"></span></div>
+</section>
+
+<section class="ms" id="m5">
+  <h2><span class="n">미션 5</span>테스트 비행 기록</h2>
+  <p class="q">게임을 해 보고 결과를 적어요. 실패는 데이터예요! 고칠 점을 모아 수정 요청을 만들어요.</p>
+  <p class="th">디자인씽킹 ‘테스트’ · 실패를 허용하는 환경</p>
+  <div class="tests" id="tests"></div>
+  <div class="acts"><button class="go" id="mkfix">수정 요청 만들기</button></div>
+  <div id="fixbox" hidden><textarea id="fix" class="out" style="min-height:120px;margin-top:10px" aria-label="수정 요청 문장"></textarea>
+  <div class="acts"><button id="cpfix">수정 요청 복사</button><span class="msg" id="cpfm"></span></div></div>
+</section>
+
+<section class="ms" id="m6">
+  <h2><span class="n">미션 6</span>엔지니어 회고</h2>
+  <p class="q">오늘의 나를 돌아봐요.</p>
+  <p class="th">성찰 · 감성적 체험 — 두 게임 비교하며 생각하기</p>
+  <label for="r0">선생님이 알려준 게임과 내가 만든 게임은 무엇이 다른가요?</label>
+  <textarea id="r0" data-r="0"></textarea>
+  <label for="r1" style="margin-top:12px">테스트에서 실패했을 때, 무엇을 배웠나요?</label>
+  <textarea id="r1" data-r="1"></textarea>
+  <label for="r2" style="margin-top:12px">내가 진짜 로켓 엔지니어라면, 무엇을 더 고치고 싶나요?</label>
+  <textarea id="r2" data-r="2"></textarea>
+  <div class="acts" style="margin-top:16px"><button id="all">활동지 전체 복사 (패들렛에 올리기)</button><span class="msg" id="allm"></span><span style="flex:1"></span><button id="reset">처음부터 다시</button></div>
+  <div class="dlg" id="dlg" hidden><p style="margin:0 0 8px">적은 내용이 모두 지워져요. 정말 처음부터 할까요?</p><div class="acts" style="margin:0"><button class="go" id="yes">네, 비울게요</button><button id="no">아니요</button></div></div>
+</section>
+<footer>재사용 로켓 착륙 챌린지 · 강남미래교육센터 방과후 · 기록은 이 기기의 브라우저에만 저장돼요.</footer>
+</div>
+
+<script>
+{
+const KEY='rocket-sheet-v1';
+const HINTS=['로켓 속도','연료','바람','장애물','착륙장 크기','시간 제한','중력'];
+const MS=['등록','방해 요소','단계 규칙','나만의 규칙','AI 요청','테스트','회고'];
+const blank=()=>({name:'',rocket:'',url:'',factors:[],levels:[{f:'',n:'',ok:'',bad:''},{f:'',n:'',ok:'',bad:''},{f:'',n:'',ok:'',bad:''}],mine:'',prompt:'',pe:false,copied:false,tests:[{r:-1,p:'',fix:''},{r:-1,p:'',fix:''},{r:-1,p:'',fix:''}],ref:['','',''],sample:false});
+const sample=()=>({name:'우주탐험가 하늘',rocket:'토끼 로켓 1호',url:'',factors:['로켓 속도','연료','바람','장애물(비행기)','착륙장 크기'],
+levels:[{f:'로켓 속도',n:'내려올수록 점점 빨라져요',ok:'착륙할 때 속도 3m/s 이하',bad:'3m/s보다 빠르면 쾅!'},
+{f:'연료',n:'연료 100L, 역추진 1초에 10L 사용',ok:'연료가 남은 채로 착륙',bad:'연료 0이면 역추진이 안 돼요'},
+{f:'바람',n:'3초마다 바람 방향이 바뀌어요',ok:'착륙장 안에 내려앉기',bad:'착륙장 밖으로 밀려나면 실패'},
+{f:'장애물(비행기)',n:'비행기 3대가 옆으로 지나가요',ok:'비행기를 피해서 착륙',bad:'비행기에 부딪히면 실패'}],
+mine:'별을 먹으면 연료가 20L 채워져요',prompt:'',pe:false,copied:true,
+tests:[{r:1,p:'너무 빨리 떨어져서 계속 터져요',fix:'처음 떨어지는 속도를 더 느리게'},{r:2,p:'바람이 세서 화면 밖으로 나가요',fix:'바람 세기를 절반으로'},{r:0,p:'3단계까지 성공!',fix:'4단계 비행기를 조금 더 느리게'}],
+ref:['선생님 게임은 속도만 있었는데 내 게임은 바람이랑 비행기가 있어요','실패한 이유를 보고 숫자를 바꾸면 성공할 수 있어요','연료 게이지가 줄어드는 게 보이게 하고 싶어요'],sample:true});
+let s;
+try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){s=null}
+if(!s)s=sample();
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tm;
+function save(){$('saved').textContent='저장 중…';clearTimeout(tm);tm=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(s));$('saved').textContent='자동 저장됨'}catch(e){$('saved').textContent='이 화면에서는 저장되지 않아요'}},300)}
+
+function chips(){
+  $('chips').innerHTML=s.factors.map((f,i)=>`<span class="chip">${esc(f)}<button data-rm="${i}" aria-label="${esc(f)} 지우기">×</button></span>`).join('');
+  $('fc').textContent=s.factors.length;
+  $('hints').innerHTML=HINTS.filter(h=>!s.factors.includes(h)).map(h=>`<button data-h="${esc(h)}">${esc(h)}</button>`).join('');
+  $('fl-list').innerHTML=s.factors.map(f=>`<option value="${esc(f)}">`).join('');
+}
+function levels(){
+  $('levels').innerHTML=s.levels.map((l,i)=>`<div class="lv"><div class="no">${i+1}단계<small>${i==0?'기본':'+ 하나 더'}</small>${s.levels.length>1?`<button class="del" data-del="${i}">지우기</button>`:''}</div>
+  <div class="g2"><div><label>새로 더하는 방해 요소</label><input list="fl-list" data-l="${i}" data-f="f" value="${esc(l.f)}" placeholder="미션 1에서 골라요"></div>
+  <div><label>숫자로 정한 조건</label><input data-l="${i}" data-f="n" value="${esc(l.n)}" placeholder="예: 연료 100L"></div>
+  <div><label class="ok">이러면 성공</label><input data-l="${i}" data-f="ok" value="${esc(l.ok)}" placeholder="예: 속도 3m/s 이하로 착륙"></div>
+  <div><label class="bad">이러면 실패</label><input data-l="${i}" data-f="bad" value="${esc(l.bad)}" placeholder="예: 착륙장 밖에 떨어지면"></div></div></div>`).join('');
+  $('addlv').hidden=s.levels.length>=5;
+}
+function tests(){
+  const R=['성공','실패','이상해요'];
+  $('tests').innerHTML=s.tests.map((t,i)=>`<div class="t"><div><div class="do">${i+1}번째 비행</div><div class="res">${R.map((r,j)=>`<button class="r${j}" data-t="${i}" data-r2="${j}" aria-pressed="${t.r===j}">${r}</button>`).join('')}</div></div>
+  <div><label>무슨 일이 있었나요?</label><textarea data-ti="${i}" data-tf="p" placeholder="예: 너무 빨리 떨어졌어요">${esc(t.p)}</textarea></div>
+  <div><label>어떻게 고칠까요?</label><textarea data-ti="${i}" data-tf="fix" placeholder="예: 처음 속도를 느리게">${esc(t.fix)}</textarea></div></div>`).join('');
+}
+function build(){
+  const L=s.levels.filter(l=>l.f||l.n||l.ok||l.bad);
+  let p=`휴대폰에서 하는 로켓 착륙 게임을 HTML 파일 하나로 만들어 줘. 외부 라이브러리는 쓰지 마.\n\n[로켓]\n· 로켓 이름: ${s.rocket||'(내 로켓 이름)'}\n`;
+  p+=s.url?`· 로켓 그림은 이 주소를 써 줘: ${s.url}\n`:`· 로켓은 머리가 위, 다리가 아래인 세로 모양으로 그려 줘\n`;
+  p+=`· 로켓은 화면 위에서 아래로 떨어지고, 역추진 버튼(화면 누르기 또는 위쪽 화살표)을 누르면 속도가 줄어\n\n[조종]\n· 휴대폰을 좌우로 기울이면 로켓이 그 방향으로 움직여\n· 컴퓨터에서는 좌우 화살표 키로도 되게 해 줘\n\n[단계] 단계가 올라갈수록 방해 요소가 하나씩 더해져\n`;
+  p+=L.length?L.map((l,i)=>`${i+1}단계 — 더하는 요소: ${l.f||'-'} / 조건: ${l.n||'-'} / 성공: ${l.ok||'-'} / 실패: ${l.bad||'-'}`).join('\n'):'(미션 2의 단계 규칙을 채워 주세요)';
+  if(s.mine)p+=`\n\n[나만의 규칙]\n· ${s.mine}`;
+  p+=`\n\n[화면]\n· 세로 휴대폰 화면, 우주 느낌의 어두운 배경\n· 속도·높이·연료를 위에 표시하고, 지금 몇 단계인지 보여 줘\n· 성공하면 다음 단계, 실패하면 이유를 알려 주고 다시 하기 버튼`;
+  return p;
+}
+function prompt(force){if(force||!s.pe){s.prompt=build();s.pe=false}if($('prompt').value!==s.prompt)$('prompt').value=s.prompt}
+function prog(){
+  const d=[!!s.name,s.factors.length>=3,s.levels.filter(l=>l.f&&l.ok).length>=2,!!s.mine.trim(),s.copied,s.tests.some(t=>t.r>=0),s.ref.some(r=>r.trim())];
+  const n=d.filter(Boolean).length;
+  $('nodes').innerHTML=MS.slice(1).map((m,i)=>`<a href="#m${i+1}" class="${d[i+1]?'done':''}"><b>${d[i+1]?'✓':i+1}</b>${m}</a>`).join('');
+  const t=n/7,x=20+t*540,y=22+(t<.55?t/.55*40:40+(t-.55)/.45*38);
+  $('rk').setAttribute('transform',`translate(${x},${y})`);
+  $('sample').hidden=!s.sample;
+}
+function fill(){
+  document.querySelectorAll('[data-k]').forEach(e=>e.value=s[e.dataset.k]||'');
+  document.querySelectorAll('[data-r]').forEach(e=>e.value=s.ref[e.dataset.r]||'');
+  chips();levels();tests();prompt();prog();
+}
+function touch(){s.sample=false;prompt();prog();save()}
+async function copy(txt,msgId,area){
+  try{await navigator.clipboard.writeText(txt);$(msgId).textContent='복사했어요!'}
+  catch(e){if(area){area.focus();area.select()}$(msgId).textContent='선택된 글을 Ctrl+C로 복사하세요'}
+  setTimeout(()=>$(msgId).textContent='',2500);
+}
+function addF(v){v=v.trim();if(v&&!s.factors.includes(v)){s.factors.push(v);chips();touch()}}
+
+document.addEventListener('input',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.k){s[d.k]=t.value;touch()}
+  else if(d.l){s.levels[d.l][d.f]=t.value;touch()}
+  else if(d.ti){s.tests[d.ti][d.tf]=t.value;touch()}
+  else if(d.r){s.ref[d.r]=t.value;touch()}
+  else if(t.id==='prompt'){s.prompt=t.value;s.pe=true;s.sample=false;save()}
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.rm){s.factors.splice(+d.rm,1);chips();touch()}
+  else if(d.h){addF(d.h)}
+  else if(d.del){s.levels.splice(+d.del,1);levels();touch()}
+  else if(d.t){const t=s.tests[d.t];t.r=t.r===+d.r2?-1:+d.r2;tests();touch()}
+});
+$('fadd').addEventListener('submit',e=>{e.preventDefault();addF($('fin').value);$('fin').value='';$('fin').focus()});
+$('addlv').addEventListener('click',()=>{s.levels.push({f:'',n:'',ok:'',bad:''});levels();touch()});
+$('regen').addEventListener('click',()=>{prompt(true);save()});
+$('cp').addEventListener('click',()=>{s.copied=true;prog();save();copy($('prompt').value,'cpm',$('prompt'))});
+$('mkfix').addEventListener('click',()=>{
+  const f=s.tests.map(t=>t.fix.trim()).filter(Boolean);
+  $('fix').value=f.length?`테스트해 봤더니 고칠 점이 있어. 아래처럼 고쳐 줘.\n${f.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n나머지 규칙은 그대로 두고, 전체 HTML 파일로 다시 만들어 줘.`:'‘어떻게 고칠까요?’ 칸을 먼저 채워 주세요.';
+  $('fixbox').hidden=false;
+});
+$('cpfix').addEventListener('click',()=>copy($('fix').value,'cpfm',$('fix')));
+$('all').addEventListener('click',()=>{
+  const R=['성공','실패','이상해요'];
+  const txt=`[착륙 규칙 설계도] ${s.name} · ${s.rocket}\n\n■ 방해 요소: ${s.factors.join(', ')}\n\n■ 단계 규칙\n${s.levels.map((l,i)=>`${i+1}단계 ${l.f} / ${l.n} / 성공: ${l.ok} / 실패: ${l.bad}`).join('\n')}\n\n■ 나만의 규칙: ${s.mine}\n\n■ 테스트\n${s.tests.map((t,i)=>`${i+1}번째: ${t.r>=0?R[t.r]:'-'} · ${t.p} → ${t.fix}`).join('\n')}\n\n■ 회고\n1. ${s.ref[0]}\n2. ${s.ref[1]}\n3. ${s.ref[2]}`;
+  copy(txt,'allm');
+});
+$('reset').addEventListener('click',()=>{$('dlg').hidden=false});
+$('no').addEventListener('click',()=>{$('dlg').hidden=true});
+$('yes').addEventListener('click',()=>{s=blank();$('dlg').hidden=true;$('fixbox').hidden=true;fill();save();scrollTo({top:0,behavior:'smooth'})});
+$('teach').addEventListener('click',e=>{const on=document.body.classList.toggle('teach');e.currentTarget.setAttribute('aria-pressed',on)});
+fill();
+}
+</script>
+</body>
+</html>
